@@ -1,0 +1,27 @@
+name: Compilar APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o proyecto.zip
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Preparar parte web
+        run: |
+          cd web
+          npm install
+          npm run build
+          mkdir -p ../app/src/main/assets/model
+          cp index.html dist/app.js ../app/src/main/assets/
+          cp node_modules/@spotify/basic-pitch/model/* ../app/src/main/assets/model/
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partitura-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
